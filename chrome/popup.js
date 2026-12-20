@@ -57,10 +57,19 @@ $("btn-create").addEventListener("click", async () => {
 
   if (result.success) {
     $("result").className = "result success";
-    $("result").innerHTML = `
-      <p>Paste created!</p>
-      <a href="${result.url}" target="_blank" class="slug">${result.url}</a>
-    `;
+    // Build with DOM APIs: the URL/error come from the server and must
+    // never be parsed as HTML in the extension context (PF-28).
+    $("result").textContent = "";
+    const p = document.createElement("p");
+    p.textContent = "Paste created!";
+    const a = document.createElement("a");
+    if (/^https?:\/\//i.test(String(result.url))) a.href = result.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.className = "slug";
+    a.textContent = result.url;
+    $("result").appendChild(p);
+    $("result").appendChild(a);
 
     // Copy to clipboard
     try {
@@ -75,7 +84,10 @@ $("btn-create").addEventListener("click", async () => {
     } catch { /* clipboard failed */ }
   } else {
     $("result").className = "result error";
-    $("result").innerHTML = `<p>${result.error}</p>`;
+    $("result").textContent = "";
+    const p = document.createElement("p");
+    p.textContent = result.error || "Failed to create paste";
+    $("result").appendChild(p);
     setTimeout(() => {
       $("result").classList.add("hidden");
       $("form").classList.remove("hidden");

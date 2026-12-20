@@ -47,6 +47,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true; // async response
   }
   if (msg.action === "getSettings") {
+    // Settings include the API key: only extension pages (popup/options) may
+    // read them, never content scripts running inside websites.
+    if (_sender.id !== chrome.runtime.id || _sender.tab) {
+      sendResponse(null);
+      return;
+    }
     getSettings().then(sendResponse);
     return true;
   }
@@ -68,7 +74,14 @@ async function getSettings() {
     notifications: true,
   };
   const stored = await chrome.storage.sync.get(defaults);
-  return { ...defaults, ...stored };
+  // API key lives in storage.local (PF-28); migrate keys saved by old versions.
+  let { apiKey = "" } = await chrome.storage.local.get({ apiKey: "" });
+  if (!apiKey && stored.apiKey) {
+    apiKey = stored.apiKey;
+    await chrome.storage.local.set({ apiKey });
+    await chrome.storage.sync.remove("apiKey");
+  }
+  return { ...defaults, ...stored, apiKey };
 }
 
 // Expiration map

@@ -61,8 +61,9 @@ $("btn-create").addEventListener("click", async () => {
     const p = document.createElement("p");
     p.textContent = "Paste created!";
     const a = document.createElement("a");
-    a.href = result.url;
+    if (/^https?:\/\//i.test(String(result.url))) a.href = result.url;
     a.target = "_blank";
+    a.rel = "noopener noreferrer";
     a.className = "slug";
     a.textContent = result.url;
     $("result").appendChild(p);
